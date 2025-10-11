@@ -44,13 +44,41 @@ export function handleApiError(
   });
 }
 
-export async function sendEmail(template: EmailTemplate): Promise<boolean> {
+export async function sendEmail(
+  template: EmailTemplate,
+  options: { critical?: boolean } = {},
+): Promise<{ success: boolean; error?: string }> {
   try {
-    await resend.emails.send(template);
-    return true;
-  } catch {
-    // Silent fail as email sending is not critical
-    return false;
+    const result = await resend.emails.send(template);
+
+    if (result.error) {
+      console.error("[Email Error]", {
+        to: template.to,
+        subject: template.subject,
+        error: result.error,
+      });
+
+      if (options.critical) {
+        throw new Error(`Failed to send email: ${result.error.message}`);
+      }
+
+      return { success: false, error: result.error.message };
+    }
+
+    return { success: true };
+  } catch (error) {
+    const errorMessage = error instanceof Error ? error.message : String(error);
+    console.error("[Email Error]", {
+      to: template.to,
+      subject: template.subject,
+      error: errorMessage,
+    });
+
+    if (options.critical) {
+      throw error;
+    }
+
+    return { success: false, error: errorMessage };
   }
 }
 

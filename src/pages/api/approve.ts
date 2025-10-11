@@ -8,6 +8,7 @@ import {
   handleApiError,
   sendEmail,
 } from "@/lib/api-utils";
+import { EMAIL_CONFIG } from "@/lib/email-config";
 
 export default async function handler(
   req: NextApiRequest,
@@ -58,21 +59,27 @@ export default async function handler(
 
     // Send approval email to the job poster
     if (jobPosting.notification_email) {
-      await sendEmail({
-        from: "Victor from Roles.at <hello@roles.at>",
-        to: jobPosting.notification_email,
-        subject: "Job Listing Approved",
-        react: ApprovalEmail({
-          company: jobPosting.company,
-          title: jobPosting.title,
-        }),
-      });
+      await sendEmail(
+        {
+          from: EMAIL_CONFIG.senders.approvals,
+          to: jobPosting.notification_email,
+          subject: EMAIL_CONFIG.subjects.approval,
+          react: ApprovalEmail({
+            company: jobPosting.company,
+            companySlug: jobPosting.company_slug,
+            title: jobPosting.title,
+            titleSlug: jobPosting.title_slug,
+          }),
+        },
+        { critical: true },
+      );
     }
 
     // Send notifications to all subscribers
     try {
       await notifySubscribers(jobPosting, req, res);
-    } catch {
+    } catch (error) {
+      console.error("[Approve] Failed to notify subscribers", error);
       // Continue even if notifications fail
     }
 

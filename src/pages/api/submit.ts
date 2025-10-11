@@ -9,12 +9,15 @@ import {
   handleApiError,
   sendEmail,
 } from "@/lib/api-utils";
+import { EMAIL_CONFIG } from "@/lib/email-config";
+import { rateLimiters } from "@/lib/rate-limiter";
 
 export default async function handler(
   req: NextApiRequest,
   res: NextApiResponse,
 ) {
   if (!validateMethod(req, res, ["POST"])) return;
+  if (!rateLimiters.strict(req, res)) return;
 
   try {
     const {
@@ -73,12 +76,15 @@ export default async function handler(
       return res.status(500).json({ error: error.message });
     }
 
-    await sendEmail({
-      from: "Danilo from Roles.at <hello@roles.at>",
-      to: notification_email,
-      subject: "Job Listing Submitted",
-      react: SubmissionConfirmationEmail({ company, title }),
-    });
+    await sendEmail(
+      {
+        from: EMAIL_CONFIG.senders.submissions,
+        to: notification_email,
+        subject: EMAIL_CONFIG.subjects.submission,
+        react: SubmissionConfirmationEmail({ company, title }),
+      },
+      { critical: true },
+    );
 
     res.status(201).json({
       message: "Job posting submitted for approval",

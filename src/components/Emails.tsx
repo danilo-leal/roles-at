@@ -13,8 +13,8 @@ import {
 type EmailProps = {
   company: string;
   title: string;
-  titleSlug?: string;
-  companySlug?: string;
+  titleSlug: string;
+  companySlug: string;
 };
 
 function Footer() {
@@ -42,7 +42,10 @@ function Footer() {
   );
 }
 
-export function SubmissionConfirmationEmail({ company, title }: EmailProps) {
+export function SubmissionConfirmationEmail({
+  company,
+  title,
+}: Pick<EmailProps, "company" | "title">) {
   return (
     <Html>
       <Head />
@@ -97,11 +100,11 @@ export function ApprovalEmail({
             <Text className="m-0 mb-[10px] text-left">Hello! 👋</Text>
             <Text className="m-0 mb-[10px] text-left">
               Great news: Your opening for <strong>{title}</strong> at{" "}
-              <strong>{company}</strong>
-              is now live on roles.at and visible to potential candidates.{" "}
+              <strong>{company}</strong> is now live on roles.at and visible to
+              potential candidates.{" "}
               <Link
                 className="text-[#0366d6] text-[12px] underline"
-                href={`${companySlug}/${titleSlug}`}
+                href={`https://roles.at/${companySlug}/${titleSlug}`}
               >
                 Check it out!
               </Link>
@@ -114,7 +117,10 @@ export function ApprovalEmail({
   );
 }
 
-export function RejectionEmail({ company, title }: EmailProps) {
+export function RejectionEmail({
+  company,
+  title,
+}: Pick<EmailProps, "company" | "title">) {
   return (
     <Html>
       <Head />
@@ -135,7 +141,12 @@ export function RejectionEmail({ company, title }: EmailProps) {
               Unfortunately, your opening for <strong>{title}</strong> at{" "}
               <strong>{company}</strong> on roles.at has been rejected. Contact
               us at{" "}
-              <Link className="text-[#0366d6] text-[12px]">hello@roles.at</Link>{" "}
+              <Link
+                className="text-[#0366d6] text-[12px] underline"
+                href="mailto:hello@roles.at"
+              >
+                hello@roles.at
+              </Link>{" "}
               to resolve it.
             </Text>
           </Section>
@@ -150,7 +161,7 @@ export function JobNotificationEmail({
   company,
   title,
   companySlug,
-}: EmailProps) {
+}: Pick<EmailProps, "company" | "title" | "companySlug">) {
   return (
     <Html>
       <Head />

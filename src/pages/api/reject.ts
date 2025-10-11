@@ -7,6 +7,7 @@ import {
   handleApiError,
   sendEmail,
 } from "@/lib/api-utils";
+import { EMAIL_CONFIG } from "@/lib/email-config";
 
 export default async function handler(
   req: NextApiRequest,
@@ -56,15 +57,18 @@ export default async function handler(
     }
 
     if (jobPosting.notification_email) {
-      await sendEmail({
-        from: "Roles.at <hello@roles.at>",
-        to: jobPosting.notification_email,
-        subject: "Job Listing Rejected",
-        react: RejectionEmail({
-          company: jobPosting.company,
-          title: jobPosting.title,
-        }),
-      });
+      await sendEmail(
+        {
+          from: EMAIL_CONFIG.senders.rejections,
+          to: jobPosting.notification_email,
+          subject: EMAIL_CONFIG.subjects.rejection,
+          react: RejectionEmail({
+            company: jobPosting.company,
+            title: jobPosting.title,
+          }),
+        },
+        { critical: true },
+      );
     }
 
     res.status(200).json({ message: "Job posting rejected" });

@@ -1,28 +1,15 @@
 import { NextApiRequest, NextApiResponse } from "next";
 import { Job } from "@/types/job";
 import { supabase } from "@/lib/supabaseClient";
-import { JobNotificationEmail } from "@/components/Emails";
 import { createPagesServerClient } from "@supabase/auth-helpers-nextjs";
 import {
   validateMethod,
   handleApiError,
-  sendEmail,
   validateRequiredFields,
 } from "@/lib/api-utils";
-
-// Helper function to send job notification to a single subscriber
-async function sendJobNotification(email: string, job: Job) {
-  return sendEmail({
-    from: "Victor from Roles.at <hello@roles.at>",
-    to: email,
-    subject: `New role: ${job.title} at ${job.company}`,
-    react: JobNotificationEmail({
-      company: job.company,
-      title: job.title,
-      companySlug: job.company_slug,
-    }),
-  });
-}
+import { emailQueue } from "@/lib/email-queue";
+import { validateEmailForSubscription } from "@/lib/email-validation";
+import { rateLimiters } from "@/lib/rate-limiter";
 
 // Function to notify all subscribers about a new job
 export async function notifySubscribers(
@@ -44,8 +31,10 @@ export async function notifySubscribers(
       return;
     }
 
-    await Promise.all(
-      subscribers.map((subscriber) => sendJobNotification(subscriber.email, job))
+    // Use email queue for batch processing
+    await emailQueue.addBatch(
+      subscribers.map((s) => s.email),
+      job,
     );
   } catch (error) {
     throw error;
@@ -58,6 +47,7 @@ export default async function handler(
   res: NextApiResponse,
 ) {
   if (!validateMethod(req, res, ["POST"])) return;
+  if (!rateLimiters.moderate(req, res)) return;
 
   try {
     const { email } = req.body;
@@ -67,8 +57,9 @@ export default async function handler(
       return res.status(400).json({ error: validationError });
     }
 
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      return res.status(400).json({ error: "Invalid email address format" });
+    const emailValidation = validateEmailForSubscription(email);
+    if (!emailValidation.valid) {
+      return res.status(400).json({ error: emailValidation.error });
     }
 
     const { error: insertError } = await supabase.from("subscribers").insert([
