@@ -5,7 +5,7 @@ import React, { forwardRef } from "react";
 export function InputGroup({
   children,
   className,
-}: { className?: string } & React.ComponentPropsWithoutRef<"span">) {
+}: { classNamea?: string } & React.ComponentPropsWithoutRef<"span">) {
   return (
     <span
       data-slot="control"
